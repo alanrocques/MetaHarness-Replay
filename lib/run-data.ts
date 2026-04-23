@@ -107,6 +107,8 @@ function normalizeScore(rawScore: unknown, evalTrace: EvalExample[]): IterationS
     accuracy: asNumber(score.accuracy, total > 0 ? correct / total : 0),
     correct,
     total,
+    input_tokens: asNumber(score.input_tokens, asNumber(score.total_input_tokens)),
+    output_tokens: asNumber(score.output_tokens, asNumber(score.total_output_tokens)),
     confusion_matrix:
       (score.confusion_matrix as Record<string, Record<string, number>> | undefined) ??
       buildConfusionMatrix(evalTrace),
@@ -138,12 +140,90 @@ function normalizeIterations(rawIterations: unknown): IterationDetail[] {
   });
 }
 
+function distributeTotals(weights: number[], total: number) {
+  const safeWeights = weights.map((value) => Math.max(0, value));
+  const weightSum = safeWeights.reduce((sum, value) => sum + value, 0);
+
+  if (total <= 0) {
+    return safeWeights.map(() => 0);
+  }
+
+  if (weightSum === 0) {
+    const even = total / Math.max(1, safeWeights.length);
+    return safeWeights.map(() => even);
+  }
+
+  return safeWeights.map((value) => (value / weightSum) * total);
+}
+
+function deriveIterationCosts(iterations: IterationDetail[], totalCost: CostBreakdown) {
+  const exactTargetInput = iterations.map((iteration) => iteration.score.input_tokens ?? 0);
+  const exactTargetOutput = iterations.map((iteration) => iteration.score.output_tokens ?? 0);
+
+  const proposerInputWeights = iterations.map((iteration, index) => {
+    if (index === 0) return 0;
+    const bytesRead = iteration.filesystemReads.reduce((sum, read) => sum + read.bytes, 0);
+    return bytesRead + iteration.reasoning.length * 2 + iteration.harnessCode.length;
+  });
+
+  const proposerOutputWeights = iterations.map((iteration, index) => {
+    if (index === 0) return 0;
+    return iteration.reasoning.length + iteration.harnessCode.length;
+  });
+
+  const proposerInput = distributeTotals(
+    proposerInputWeights,
+    totalCost.proposer?.input_tokens ?? 0,
+  );
+  const proposerOutput = distributeTotals(
+    proposerOutputWeights,
+    totalCost.proposer?.output_tokens ?? 0,
+  );
+
+  const targetInput = distributeTotals(exactTargetInput, totalCost.target?.input_tokens ?? 0);
+  const targetOutput = distributeTotals(exactTargetOutput, totalCost.target?.output_tokens ?? 0);
+
+  const usdWeights = iterations.map((_, index) =>
+    proposerInput[index] + proposerOutput[index] + targetInput[index] + targetOutput[index],
+  );
+  const usdByIteration = distributeTotals(usdWeights, totalCost.usd);
+
+  return iterations.map((iteration, index) => {
+    const proposerTokens = proposerInput[index] + proposerOutput[index];
+    const targetTokens = targetInput[index] + targetOutput[index];
+    const totalTokens = proposerTokens + targetTokens;
+    const proposerUsd = totalTokens > 0 ? (usdByIteration[index] * proposerTokens) / totalTokens : 0;
+    const targetUsd = totalTokens > 0 ? (usdByIteration[index] * targetTokens) / totalTokens : 0;
+
+    return {
+      ...iteration,
+      cost: {
+        usd: usdByIteration[index],
+        proposer: {
+          usd: proposerUsd,
+          input_tokens: proposerInput[index],
+          output_tokens: proposerOutput[index],
+        },
+        target: {
+          usd: targetUsd,
+          input_tokens: targetInput[index],
+          output_tokens: targetOutput[index],
+        },
+      },
+    };
+  });
+}
+
 function normalizeRunData(raw: unknown): RunData {
   const root = asRecord(raw);
   const iterations = normalizeIterations(root.iterations);
   const config = asRecord(root.config);
   const summary = asRecord(root.summary);
   const totalCost = normalizeCost(root.cost);
+  const withDerivedCosts =
+    iterations.every((iteration) => iteration.cost.usd === 0) && totalCost.usd > 0
+      ? deriveIterationCosts(iterations, totalCost)
+      : iterations;
   const bestIteration = iterations.reduce(
     (best, iteration) => (iteration.score.accuracy > best.score.accuracy ? iteration : best),
     iterations[0],
@@ -165,17 +245,17 @@ function normalizeRunData(raw: unknown): RunData {
         asNumber(summary.total_iterations) ||
         Math.max(0, asNumber(config.iterations, iterations.length - 1)),
       best_iteration: asNumber(summary.best_iteration, bestIteration?.index ?? 0),
-      baseline_accuracy: asNumber(summary.baseline_accuracy, iterations[0]?.score.accuracy ?? 0),
-      final_accuracy: asNumber(summary.final_accuracy, iterations.at(-1)?.score.accuracy ?? 0),
+      baseline_accuracy: asNumber(summary.baseline_accuracy, withDerivedCosts[0]?.score.accuracy ?? 0),
+      final_accuracy: asNumber(summary.final_accuracy, withDerivedCosts.at(-1)?.score.accuracy ?? 0),
       started_at: asString(summary.started_at, asString(config.started_at)),
-      finished_at: asString(summary.finished_at, iterations.at(-1)?.finishedAt ?? ""),
+      finished_at: asString(summary.finished_at, withDerivedCosts.at(-1)?.finishedAt ?? ""),
     },
-    iterations,
+    iterations: withDerivedCosts,
     classLabels: Array.isArray(root.classLabels)
       ? root.classLabels.map((item) => String(item))
       : Array.from(
           new Set(
-            iterations.flatMap((iteration) =>
+            withDerivedCosts.flatMap((iteration) =>
               iteration.evalTrace.flatMap((entry) => [entry.gold_label, entry.predicted_label]),
             ),
           ),

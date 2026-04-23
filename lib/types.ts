@@ -44,6 +44,8 @@ export type IterationScore = {
   accuracy: number;
   correct: number;
   total: number;
+  input_tokens?: number;
+  output_tokens?: number;
   confusion_matrix?: Record<string, Record<string, number>>;
 };
 
