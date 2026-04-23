@@ -1,0 +1,11 @@
+{
+  "run_id": "2026-04-23_17-21-21",
+  "iterations": 12,
+  "dataset": "symptom2disease",
+  "eval_split_size": 100,
+  "proposer_model": "kimi-k2.6",
+  "target_model": "kimi-k2.6",
+  "mock": false,
+  "started_at": "2026-04-23T17:21:21.672285Z",
+  "schema_version": "0.1.0"
+}

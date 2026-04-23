@@ -1,0 +1,15 @@
+{"path": "runs/2026-04-23_17-21-21/iterations/000/score.json", "bytes_read": 181, "at": "2026-04-23 17:51:47.625092+00:00"}
+{"path": "runs/2026-04-23_17-21-21/iterations/001/score.json", "bytes_read": 182, "at": "2026-04-23 17:51:47.625490+00:00"}
+{"path": "runs/2026-04-23_17-21-21/iterations/002/score.json", "bytes_read": 181, "at": "2026-04-23 17:51:47.625869+00:00"}
+{"path": "runs/2026-04-23_17-21-21/iterations/003/score.json", "bytes_read": 181, "at": "2026-04-23 17:51:47.626193+00:00"}
+{"path": "runs/2026-04-23_17-21-21/iterations/004/score.json", "bytes_read": 180, "at": "2026-04-23 17:51:47.626469+00:00"}
+{"path": "runs/2026-04-23_17-21-21/iterations/005/score.json", "bytes_read": 181, "at": "2026-04-23 17:51:47.626579+00:00"}
+{"path": "runs/2026-04-23_17-21-21/iterations/005/harness.py", "bytes_read": 6744, "at": "2026-04-23 17:51:50.309843+00:00"}
+{"path": "runs/2026-04-23_17-21-21/iterations/005/reasoning.md", "bytes_read": 1572, "at": "2026-04-23 17:51:50.310163+00:00"}
+{"path": "runs/2026-04-23_17-21-21/iterations/005/eval_trace.jsonl", "bytes_read": 35637, "at": "2026-04-23 17:51:50.310446+00:00"}
+{"path": "runs/2026-04-23_17-21-21/iterations/002/harness.py", "bytes_read": 3307, "at": "2026-04-23 17:51:53.586819+00:00"}
+{"path": "runs/2026-04-23_17-21-21/iterations/002/eval_trace.jsonl", "bytes_read": 35666, "at": "2026-04-23 17:51:53.587239+00:00"}
+{"path": "runs/2026-04-23_17-21-21/iterations/000/harness.py", "bytes_read": 1234, "at": "2026-04-23 17:51:57.578760+00:00"}
+{"path": "runs/2026-04-23_17-21-21/iterations/003/harness.py", "bytes_read": 3369, "at": "2026-04-23 17:51:57.579516+00:00"}
+{"path": "runs/2026-04-23_17-21-21/iterations/004/harness.py", "bytes_read": 5960, "at": "2026-04-23 17:51:57.579933+00:00"}
+{"path": "runs/2026-04-23_17-21-21/iterations/005/eval_trace.jsonl", "bytes_read": 35637, "at": "2026-04-23 17:52:00.649600+00:00"}

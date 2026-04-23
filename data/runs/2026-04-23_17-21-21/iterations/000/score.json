@@ -1,0 +1,9 @@
+{
+  "accuracy": 0.69,
+  "n_examples": 100,
+  "n_correct": 69,
+  "n_errors": 0,
+  "mean_latency_ms": 1054.0648329429678,
+  "total_input_tokens": 14800,
+  "total_output_tokens": 670
+}
